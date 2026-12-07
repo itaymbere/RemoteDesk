@@ -7,12 +7,19 @@ set HOST_TOKEN=changeme-token
 set RUST_LOG=info
 
 cd /d "%~dp0agent"
-if not exist ".\target\release\ag-remotedesk-agent.exe" (
-    call "%~dp0build-windows.cmd"
-    if errorlevel 1 (
-        pause
-        exit /b 1
-    )
-)
+if not exist ".\target\release\ag-remotedesk-agent.exe" goto do_build
+goto run
+
+:do_build
+call "%~dp0build-windows.cmd"
+if errorlevel 1 goto fail
+goto run
+
+:run
 .\target\release\ag-remotedesk-agent.exe
 pause
+exit /b 0
+
+:fail
+pause
+exit /b 1
