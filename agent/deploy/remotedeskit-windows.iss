@@ -61,8 +61,8 @@ begin
   ConfigPage.Add('Host Token:', False);
 
   ConfigPage.Values[0] := 'http://192.168.0.113:8080/api.php';
-  ConfigPage.Values[1] := 'windows-host-01';
-  ConfigPage.Values[2] := 'Windows 11';
+  ConfigPage.Values[1] := Lowercase(ExpandConstant('{computername}'));
+  ConfigPage.Values[2] := ExpandConstant('{computername}');
   ConfigPage.Values[3] := 'changeme-token';
 end;
 
