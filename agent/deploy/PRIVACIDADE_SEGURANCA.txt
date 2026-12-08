@@ -1,0 +1,6 @@
+POLITICA DE PRIVACIDADE E SEGURANCA - RemoteDeskIT Agent
+
+1. Criptografia Ponta a Ponta: Todo o trafego de video e comandos de entrada (mouse/teclado) trafega criptografado via WebRTC (DTLS/SRTP) diretamente entre o navegador autorizado e o agente.
+2. Autenticacao: Apenas clientes autenticados no servidor de sinalizacao e autorizados pelo Host Token configurado podem iniciar sessoes.
+3. Dados Locais: As configuracoes de conexao ficam armazenadas localmente em agent_config.json na pasta de instalacao. Nenhuma telemetria e enviada a terceiros.
+4. Permissoes: A captura de tela e o controle de entrada ocorrem somente enquanto o servico do agente estiver ativo.

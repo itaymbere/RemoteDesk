@@ -19,6 +19,8 @@ SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
 SetupIconFile=icon.ico
+LicenseFile=TERMOS_DE_USO.txt
+InfoBeforeFile=PRIVACIDADE_SEGURANCA.txt
 
 [Languages]
 Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
