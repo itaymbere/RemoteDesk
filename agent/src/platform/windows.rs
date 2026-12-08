@@ -60,6 +60,7 @@ pub async fn stream_screen(video_track: Arc<TrackLocalStaticSample>) -> Result<(
             "-f", "gdigrab",
             "-framerate", "30",
             "-i", "desktop",
+            "-pix_fmt", "yuv420p",
             "-c:v", "libvpx",
             "-b:v", "1500k",
             "-deadline", "realtime",
