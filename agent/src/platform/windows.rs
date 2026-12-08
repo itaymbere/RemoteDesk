@@ -24,7 +24,7 @@ enum InputEvent {
     #[serde(rename = "keydown")]
     KeyDown { key: String },
     #[serde(rename = "keyup")]
-    KeyUp { key: String },
+    KeyUp { #[allow(dead_code)] key: String },
 }
 
 fn screen_resolution() -> (f64, f64) {
