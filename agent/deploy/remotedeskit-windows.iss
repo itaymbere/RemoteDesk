@@ -42,3 +42,42 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "cmd.exe"; Parameters: "/c where ffmpeg >nul 2>&1 || winget install Gyan.FFmpeg --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Verificando/instalando FFmpeg..."; Flags: runhidden waituntilterminated
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  ConfigPage: TInputQueryWizardPage;
+
+procedure InitializeWizard;
+begin
+  ConfigPage := CreateInputQueryPage(wpSelectTasks,
+    'Configuracao do Servidor',
+    'Informe os dados de conexao com o servidor RemoteDeskIT',
+    'Essas configuracoes serao salvas automaticamente em agent_config.json.');
+  ConfigPage.Add('Server URL:', False);
+  ConfigPage.Add('Host ID:', False);
+  ConfigPage.Add('Host Name:', False);
+  ConfigPage.Add('Host Token:', False);
+
+  ConfigPage.Values[0] := 'http://192.168.0.113:8080/api.php';
+  ConfigPage.Values[1] := 'windows-host-01';
+  ConfigPage.Values[2] := 'Windows 11';
+  ConfigPage.Values[3] := 'changeme-token';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  JsonContent: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    JsonContent := '{' + #13#10 +
+      '  "server_url": "' + ConfigPage.Values[0] + '",' + #13#10 +
+      '  "host_id": "' + ConfigPage.Values[1] + '",' + #13#10 +
+      '  "host_name": "' + ConfigPage.Values[2] + '",' + #13#10 +
+      '  "host_token": "' + ConfigPage.Values[3] + '",' + #13#10 +
+      '  "fps": 15,' + #13#10 +
+      '  "bitrate": "1500k"' + #13#10 +
+      '}';
+    SaveStringToFile(ExpandConstant('{app}\agent_config.json'), JsonContent, False);
+  end;
+end;
