@@ -83,3 +83,16 @@ begin
     SaveStringToFile(ExpandConstant('{app}\agent_config.json'), JsonContent, False);
   end;
 end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    if MsgBox('Deseja remover o FFmpeg tambem?', mbConfirmation, MB_YESNO) = IDYES then
+    begin
+      Exec('cmd.exe', '/c winget uninstall Gyan.FFmpeg --silent', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    end;
+  end;
+end;
