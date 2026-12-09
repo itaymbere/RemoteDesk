@@ -3,6 +3,10 @@ Add-Type -AssemblyName System.Drawing
 
 $AppDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ExePath = Join-Path $AppDir "ag-remotedesk-agent.exe"
+if (-not (Test-Path $ExePath)) {
+    $DevExe = Join-Path (Split-Path $AppDir -Parent) "target\release\ag-remotedesk-agent.exe"
+    if (Test-Path $DevExe) { $ExePath = $DevExe }
+}
 $CfgPath = Join-Path $AppDir "agent_config.json"
 $IconPath = Join-Path $AppDir "icon.ico"
 
@@ -10,9 +14,13 @@ $script:AgentProc = $null
 
 function Start-Agent {
     if ($script:AgentProc -and -not $script:AgentProc.HasExited) { return }
+    if (-not (Test-Path $ExePath)) {
+        [System.Windows.Forms.MessageBox]::Show("Executavel nao encontrado: $ExePath", "RemoteDeskIT")
+        return
+    }
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $ExePath
-    $psi.WorkingDirectory = $AppDir
+    $psi.WorkingDirectory = Split-Path -Parent $ExePath
     $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
     $psi.CreateNoWindow = $true
     $script:AgentProc = [System.Diagnostics.Process]::Start($psi)
