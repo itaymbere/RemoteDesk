@@ -1,10 +1,28 @@
 <?php
 declare(strict_types=1);
 
+date_default_timezone_set(getenv('APP_TZ') ?: 'America/Sao_Paulo');
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
+set_exception_handler(static function (Throwable $e): void {
+    error_log('api.php error: ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    exit;
+});
+
 $config = require __DIR__ . '/../config.php';
+$overrideFile = __DIR__ . '/../data/server_config.json';
+if (is_file($overrideFile)) {
+    $overrides = json_decode(file_get_contents($overrideFile) ?: '{}', true);
+    if (is_array($overrides)) {
+        $config = array_merge($config, $overrides);
+    }
+}
 require __DIR__ . '/../src/Database.php';
 
 $db = new Database($config['db_path']);
@@ -12,6 +30,12 @@ $pdo = $db->pdo();
 
 $action = $_GET['action'] ?? '';
 $input = json_decode(file_get_contents('php://input') ?: '[]', true) ?: [];
+
+function logEvent(string $msg): void
+{
+    $line = '[' . date('Y-m-d H:i:s') . '] ' . $msg . PHP_EOL;
+    @file_put_contents(__DIR__ . '/../data/server.log', $line, FILE_APPEND);
+}
 
 function jsonResponse(array $data, int $status = 200): never
 {
@@ -80,6 +104,31 @@ switch ($action) {
         $stmt->execute([$cutoff]);
         jsonResponse(['hosts' => $stmt->fetchAll()]);
 
+    case 'server_config':
+        requireUser();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $newCfg = [
+                'stun_urls' => array_values(array_filter(array_map('trim', (array) ($input['stun_urls'] ?? $config['stun_urls'])))),
+                'turn_urls' => array_values(array_filter(array_map('trim', (array) ($input['turn_urls'] ?? $config['turn_urls'])))),
+                'turn_ttl' => max(60, (int) ($input['turn_ttl'] ?? $config['turn_ttl'])),
+            ];
+            if (isset($input['turn_secret']) && $input['turn_secret'] !== '') {
+                $newCfg['turn_secret'] = (string) $input['turn_secret'];
+            }
+            $dir = dirname($overrideFile);
+            if (!is_dir($dir)) {
+                mkdir($dir, 0750, true);
+            }
+            file_put_contents($overrideFile, json_encode($newCfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            jsonResponse(['ok' => true]);
+        }
+        jsonResponse([
+            'stun_urls' => $config['stun_urls'],
+            'turn_urls' => $config['turn_urls'],
+            'turn_ttl' => $config['turn_ttl'],
+            'has_turn_secret' => $config['turn_secret'] !== '',
+        ]);
+
     case 'ice_servers':
         requireUser();
         $servers = [];
@@ -128,9 +177,12 @@ switch ($action) {
             'INSERT INTO signals (target_id, sender_id, type, payload, created_at) VALUES (?, ?, ?, ?, ?)'
         );
         $stmt->execute([$targetId, $senderId, $type, $payload, time()]);
+        logEvent("SIGNAL {$type} from={$senderId} to={$targetId}");
 
-        // Limpeza simples de sinais antigos (> 2 min)
-        $pdo->prepare('DELETE FROM signals WHERE created_at < ?')->execute([time() - 120]);
+        // Limpeza periódica de sinais antigos (> 2 min) apenas ao iniciar nova oferta
+        if ($type === 'offer') {
+            $pdo->prepare('DELETE FROM signals WHERE created_at < ?')->execute([time() - 120]);
+        }
 
         jsonResponse(['ok' => true]);
 
@@ -152,11 +204,30 @@ switch ($action) {
             jsonResponse(['error' => 'Não autenticado'], 401);
         }
 
+        session_write_close();
+
         header('Content-Type: text/event-stream');
         header('Cache-Control: no-cache');
         header('X-Accel-Buffering: no');
 
-        $lastId = (int) ($_GET['last_id'] ?? 0);
+        if (isset($_GET['last_id'])) {
+            $lastId = (int) $_GET['last_id'];
+        } elseif (isset($_SERVER['HTTP_LAST_EVENT_ID']) && (int) $_SERVER['HTTP_LAST_EVENT_ID'] > 0) {
+            $lastId = (int) $_SERVER['HTTP_LAST_EVENT_ID'];
+        } elseif (!empty($_GET['since_now'])) {
+            $lastId = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM signals')->fetchColumn();
+        } else {
+            $lastId = 0;
+        }
+
+        echo "id: {$lastId}\n";
+        echo "event: ready\n";
+        echo "data: {}\n\n";
+        if (ob_get_level() > 0) {
+            ob_flush();
+        }
+        flush();
+
         $end = time() + 25; // Encerra antes do timeout padrão do PHP-FPM
 
         while (time() < $end) {

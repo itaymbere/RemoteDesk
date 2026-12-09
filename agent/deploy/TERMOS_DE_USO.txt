@@ -1,0 +1,7 @@
+TERMOS DE USO - RemoteDeskIT Agent
+
+Ao instalar e utilizar o RemoteDeskIT Agent, voce concorda com os seguintes termos:
+
+1. Uso Autorizado: Este software destina-se exclusivamente ao acesso e suporte remoto de dispositivos proprios ou devidamente autorizados pelo proprietario.
+2. Responsabilidade: O usuario e integralmente responsavel pelas conexoes realizadas, credenciais configuradas (Host ID e Host Token) e seguranca do servidor de sinalizacao utilizado.
+3. Sem Garantias: Este software Open Source e fornecido "no estado em que se encontra", sem garantias expressas ou implicitas.
