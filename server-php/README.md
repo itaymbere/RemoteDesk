@@ -126,7 +126,20 @@ sudo apache2ctl configtest && sudo systemctl reload apache2
 sudo certbot --apache -d seu-dominio.com
 ```
 
-## 7. Primeiro acesso
+## 7. Alternativa com Cloudflare Tunnel (`cloudflared`)
+
+Para expor o servidor local com **HTTPS automático** sem abrir portas no roteador:
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create remotedeskit
+cloudflared tunnel route dns remotedeskit remotedeskit.tamanduati.com
+./server-php/start-cloudflared.sh
+```
+
+Nos agentes, configure `SERVER_URL=https://remotedeskit.tamanduati.com/api.php`.
+
+## 8. Primeiro acesso
 
 Acesse `https://seu-dominio.com` e entre com:
 - **Usuário:** `admin`

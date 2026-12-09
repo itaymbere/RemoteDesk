@@ -9,7 +9,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ### Adicionado
 - Estrutura inicial do servidor de sinalização e cliente web em PHP-FPM (`server-php/`), banco SQLite local (`server-php/src/Database.php`), endpoints REST/SSE (`server-php/public/api.php`) e configuração STUN/TURN (`server-php/config.php`) (`1bf2c83`).
 - Interface web com login, listagem de hosts online e visualizador WebRTC (`server-php/public/index.php`) com suporte a mouse, teclado (`1bf2c83`, `218583f`) e toque para Android/iOS (`e23c16d`).
-- Guia de instalação para Nginx/Apache + PHP-FPM e `coturn` (`server-php/README.md`) (`c9e2c33`).
+- Guia de instalação para Nginx/Apache + PHP-FPM, `coturn` (`server-php/README.md`) (`c9e2c33`) e script de túnel Cloudflare (`server-php/start-cloudflared.sh`).
 - Agente Host multiplataforma em Rust (`agent/` com `webrtc-rs`) (`c9e2c33`, `4e80675`):
   - **Debian 13:** captura X11 (`x11grab`) / Wayland (`pipewire`) e injeção de entrada (`xdotool` / `ydotool`) (`218583f`, `65fc475`, `3c1d54a`).
   - **macOS 27 Golden Gate:** captura (`avfoundation`) com detecção automática de dispositivo (`2dd8851`) e entrada (`cliclick` / `osascript`) (`7dd6664`).
