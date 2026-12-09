@@ -31,21 +31,39 @@ impl Config {
     }
 
     pub fn from_env() -> Self {
-        let server_url = env::var("SERVER_URL")
-            .unwrap_or_else(|_| "http://localhost:8080/api.php".to_string());
-        let host_id = env::var("HOST_ID").unwrap_or_else(|_| "debian-host-01".to_string());
-        let mut host_name = env::var("HOST_NAME").unwrap_or_else(|_| host_id.clone());
-        if let Ok(text) = std::fs::read_to_string("agent_config.json") {
+        let mut server_url = "http://localhost:8080/api.php".to_string();
+        let mut host_id = "debian-host-01".to_string();
+        let mut host_name = String::new();
+        let mut host_token = "changeme-token".to_string();
+
+        let cfg_path = env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("agent_config.json")))
+            .filter(|p| p.is_file())
+            .unwrap_or_else(|| std::path::PathBuf::from("agent_config.json"));
+
+        if let Ok(text) = std::fs::read_to_string(cfg_path) {
             if let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) {
-                if let Some(name) = val.get("host_name").and_then(|v| v.as_str()) {
-                    let trimmed = name.trim();
-                    if !trimmed.is_empty() {
-                        host_name = trimmed.to_string();
-                    }
+                if let Some(v) = val.get("server_url").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    server_url = v.to_string();
+                }
+                if let Some(v) = val.get("host_id").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    host_id = v.to_string();
+                }
+                if let Some(v) = val.get("host_name").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    host_name = v.to_string();
+                }
+                if let Some(v) = val.get("host_token").and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    host_token = v.to_string();
                 }
             }
         }
-        let host_token = env::var("HOST_TOKEN").unwrap_or_else(|_| "changeme-token".to_string());
+
+        if let Ok(v) = env::var("SERVER_URL") { server_url = v; }
+        if let Ok(v) = env::var("HOST_ID") { host_id = v; }
+        if let Ok(v) = env::var("HOST_NAME") { host_name = v; }
+        if host_name.is_empty() { host_name = host_id.clone(); }
+        if let Ok(v) = env::var("HOST_TOKEN") { host_token = v; }
         let log_file = env::var("LOG_FILE")
             .ok()
             .map(|v| v.trim().to_string())
