@@ -4,6 +4,11 @@ Todas as alterações notáveis deste projeto serão documentadas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [v0.0.1-beta] - 2026-12-09
+
+### Adicionado
+- Criação do branch `v0.0.1-beta` com tag `beta` após abertura do PR #1 (`v0.0.1` → `main`).
+
 ## [v0.0.1] - 2026-11-27
 
 ### Adicionado
