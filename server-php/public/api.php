@@ -111,9 +111,13 @@ switch ($action) {
                 'stun_urls' => array_values(array_filter(array_map('trim', (array) ($input['stun_urls'] ?? $config['stun_urls'])))),
                 'turn_urls' => array_values(array_filter(array_map('trim', (array) ($input['turn_urls'] ?? $config['turn_urls'])))),
                 'turn_ttl' => max(60, (int) ($input['turn_ttl'] ?? $config['turn_ttl'])),
+                'turn_username' => trim((string) ($input['turn_username'] ?? ($config['turn_username'] ?? ''))),
             ];
             if (isset($input['turn_secret']) && $input['turn_secret'] !== '') {
                 $newCfg['turn_secret'] = (string) $input['turn_secret'];
+            }
+            if (isset($input['turn_credential']) && $input['turn_credential'] !== '') {
+                $newCfg['turn_credential'] = (string) $input['turn_credential'];
             }
             $dir = dirname($overrideFile);
             if (!is_dir($dir)) {
@@ -126,24 +130,44 @@ switch ($action) {
             'stun_urls' => $config['stun_urls'],
             'turn_urls' => $config['turn_urls'],
             'turn_ttl' => $config['turn_ttl'],
-            'has_turn_secret' => $config['turn_secret'] !== '',
+            'turn_username' => $config['turn_username'] ?? '',
+            'has_turn_secret' => ($config['turn_secret'] ?? '') !== '',
+            'has_turn_credential' => ($config['turn_credential'] ?? '') !== '',
         ]);
 
     case 'ice_servers':
-        requireUser();
+        if (empty($_SESSION['user'])) {
+            $hid = (string) ($_GET['host_id'] ?? '');
+            $tok = (string) ($_GET['token'] ?? '');
+            $stmt = $pdo->prepare('SELECT host_id, token_hash FROM hosts WHERE host_id = ?');
+            $stmt->execute([$hid]);
+            $host = $stmt->fetch();
+            $expected = hash_hmac('sha256', $tok, $config['app_secret']);
+            if (!$host || !hash_equals($host['token_hash'], $expected)) {
+                jsonResponse(['error' => 'Não autenticado'], 401);
+            }
+        }
         $servers = [];
         if (!empty($config['stun_urls'])) {
             $servers[] = ['urls' => $config['stun_urls']];
         }
-        if (!empty($config['turn_urls']) && $config['turn_secret'] !== '') {
-            $expiry = time() + (int) $config['turn_ttl'];
-            $username = $expiry . ':' . ($_SESSION['client_id'] ?? 'web');
-            $credential = base64_encode(hash_hmac('sha1', $username, $config['turn_secret'], true));
-            $servers[] = [
-                'urls' => $config['turn_urls'],
-                'username' => $username,
-                'credential' => $credential,
-            ];
+        if (!empty($config['turn_urls'])) {
+            if (!empty($config['turn_secret'])) {
+                $expiry = time() + (int) $config['turn_ttl'];
+                $username = $expiry . ':' . ($_SESSION['client_id'] ?? 'web');
+                $credential = base64_encode(hash_hmac('sha1', $username, $config['turn_secret'], true));
+                $servers[] = [
+                    'urls' => $config['turn_urls'],
+                    'username' => $username,
+                    'credential' => $credential,
+                ];
+            } elseif (!empty($config['turn_username']) && !empty($config['turn_credential'])) {
+                $servers[] = [
+                    'urls' => $config['turn_urls'],
+                    'username' => $config['turn_username'],
+                    'credential' => $config['turn_credential'],
+                ];
+            }
         }
         jsonResponse(['iceServers' => $servers]);
 

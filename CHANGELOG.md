@@ -8,6 +8,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Adicionado
 - Criação do branch `v0.0.1-beta` com tag `beta` após abertura do PR #1 (`v0.0.1` → `main`).
+- Suporte a `turn_username` / `turn_credential` fixos (Metered Open Relay) em `api.php` e `index.php`, e busca dinâmica de `iceServers` (STUN/TURN) pelo agente Rust (`webrtc_peer.rs`).
 
 ## [v0.0.1] - 2026-11-27
 

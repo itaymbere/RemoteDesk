@@ -58,11 +58,49 @@ pub async fn create_peer_for_offer(
         .with_setting_engine(setting_engine)
         .build();
 
+    let mut ice_servers = vec![RTCIceServer {
+        urls: vec!["stun:stun.l.google.com:19302".to_owned()],
+        ..Default::default()
+    }];
+    let ice_url = format!(
+        "{}?action=ice_servers&host_id={}&token={}",
+        cfg.server_url, cfg.host_id, cfg.host_token
+    );
+    if let Ok(resp) = http.get(&ice_url).send().await {
+        if let Ok(val) = resp.json::<Value>().await {
+            if let Some(arr) = val.get("iceServers").and_then(|v| v.as_array()) {
+                let mut fetched = Vec::new();
+                for item in arr {
+                    let urls = item
+                        .get("urls")
+                        .and_then(|u| {
+                            if let Some(s) = u.as_str() {
+                                Some(vec![s.to_owned()])
+                            } else {
+                                u.as_array().map(|a| {
+                                    a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect()
+                                })
+                            }
+                        })
+                        .unwrap_or_default();
+                    if !urls.is_empty() {
+                        fetched.push(RTCIceServer {
+                            urls,
+                            username: item.get("username").and_then(|v| v.as_str()).unwrap_or("").to_owned(),
+                            credential: item.get("credential").and_then(|v| v.as_str()).unwrap_or("").to_owned(),
+                            ..Default::default()
+                        });
+                    }
+                }
+                if !fetched.is_empty() {
+                    ice_servers = fetched;
+                }
+            }
+        }
+    }
+
     let rtc_config = RTCConfiguration {
-        ice_servers: vec![RTCIceServer {
-            urls: vec!["stun:stun.l.google.com:19302".to_owned()],
-            ..Default::default()
-        }],
+        ice_servers,
         ..Default::default()
     };
 
