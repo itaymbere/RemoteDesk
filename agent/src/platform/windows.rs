@@ -129,7 +129,7 @@ pub fn inject_input(event_json: &str) -> Result<()> {
         }
         InputEvent::Wheel { delta_y } => {
             let amount: i32 = if delta_y < 0.0 { 120 } else { -120 };
-            unsafe { mouse_event(MOUSEEVENTF_WHEEL, 0, 0, amount as u32, 0); }
+            unsafe { mouse_event(MOUSEEVENTF_WHEEL, 0, 0, amount, 0); }
         }
         InputEvent::KeyDown { key } => {
             let escaped = key.replace('\'', "''");
