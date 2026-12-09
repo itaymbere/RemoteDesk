@@ -30,21 +30,15 @@ enum InputEvent {
 fn screen_resolution() -> (f64, f64) {
     static RES: OnceLock<(f64, f64)> = OnceLock::new();
     *RES.get_or_init(|| {
-        if let Ok(out) = Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                "Add-Type -AssemblyName System.Windows.Forms; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; \"$($b.Width) $($b.Height)\"",
-            ])
-            .output()
-        {
-            let text = String::from_utf8_lossy(&out.stdout);
-            let mut parts = text.split_whitespace();
-            if let (Some(w), Some(h)) = (
-                parts.next().and_then(|s| s.parse::<f64>().ok()),
-                parts.next().and_then(|s| s.parse::<f64>().ok()),
-            ) {
-                return (w, h);
+        unsafe {
+            let w = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(
+                windows_sys::Win32::UI::WindowsAndMessaging::SM_CXSCREEN,
+            );
+            let h = windows_sys::Win32::UI::WindowsAndMessaging::GetSystemMetrics(
+                windows_sys::Win32::UI::WindowsAndMessaging::SM_CYSCREEN,
+            );
+            if w > 0 && h > 0 {
+                return (w as f64, h as f64);
             }
         }
         (1920.0, 1080.0)
@@ -109,39 +103,33 @@ pub async fn stream_screen(video_track: Arc<TrackLocalStaticSample>) -> Result<(
     Ok(())
 }
 
-/// Injeção de mouse/teclado no Windows 10 via PowerShell (System.Windows.Forms / user32).
+/// Injeção de mouse/teclado no Windows 10/11 via Win32 API nativa (SetCursorPos / mouse_event).
 pub fn inject_input(event_json: &str) -> Result<()> {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        mouse_event, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTDOWN,
+        MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::SetCursorPos;
+
     let evt: InputEvent = serde_json::from_str(event_json)?;
     match evt {
         InputEvent::MouseMove { x, y } => {
             let (w, h) = screen_resolution();
             let px = (x.clamp(0.0, 1.0) * w) as i32;
             let py = (y.clamp(0.0, 1.0) * h) as i32;
-            let script = format!(
-                "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point({px}, {py})"
-            );
-            let _ = Command::new("powershell").args(["-NoProfile", "-Command", &script]).spawn();
+            unsafe { SetCursorPos(px, py); }
         }
         InputEvent::MouseDown { button } => {
-            let flag = if button == 2 { "0x0008" } else { "0x0002" };
-            let script = format!(
-                "Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(int f, int x, int y, int d, int e);' -Name U32 -Namespace W; [W.U32]::mouse_event({flag},0,0,0,0)"
-            );
-            let _ = Command::new("powershell").args(["-NoProfile", "-Command", &script]).spawn();
+            let flag = if button == 2 { MOUSEEVENTF_RIGHTDOWN } else { MOUSEEVENTF_LEFTDOWN };
+            unsafe { mouse_event(flag, 0, 0, 0, 0); }
         }
         InputEvent::MouseUp { button } => {
-            let flag = if button == 2 { "0x0010" } else { "0x0004" };
-            let script = format!(
-                "Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(int f, int x, int y, int d, int e);' -Name U32 -Namespace W; [W.U32]::mouse_event({flag},0,0,0,0)"
-            );
-            let _ = Command::new("powershell").args(["-NoProfile", "-Command", &script]).spawn();
+            let flag = if button == 2 { MOUSEEVENTF_RIGHTUP } else { MOUSEEVENTF_LEFTUP };
+            unsafe { mouse_event(flag, 0, 0, 0, 0); }
         }
         InputEvent::Wheel { delta_y } => {
-            let amount = if delta_y < 0.0 { 120 } else { -120 };
-            let script = format!(
-                "Add-Type -MemberDefinition '[DllImport(\"user32.dll\")] public static extern void mouse_event(int f, int x, int y, int d, int e);' -Name U32 -Namespace W; [W.U32]::mouse_event(0x0800,0,0,{amount},0)"
-            );
-            let _ = Command::new("powershell").args(["-NoProfile", "-Command", &script]).spawn();
+            let amount: i32 = if delta_y < 0.0 { 120 } else { -120 };
+            unsafe { mouse_event(MOUSEEVENTF_WHEEL, 0, 0, amount as u32, 0); }
         }
         InputEvent::KeyDown { key } => {
             let escaped = key.replace('\'', "''");
