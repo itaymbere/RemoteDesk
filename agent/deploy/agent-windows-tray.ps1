@@ -102,25 +102,41 @@ function Show-ConfigDialog {
 
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Text = "RemoteDeskIT Agent"
+$tray.Icon = [System.Drawing.SystemIcons]::Application
 if (Test-Path $IconPath) {
-    $tray.Icon = New-Object System.Drawing.Icon($IconPath)
-} else {
-    $tray.Icon = [System.Drawing.SystemIcons]::Application
+    try { $tray.Icon = New-Object System.Drawing.Icon($IconPath) } catch {}
 }
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$menu.Items.Add("Iniciar Agente").Add_Click({ Start-Agent })
-$menu.Items.Add("Parar Agente").Add_Click({ Stop-Agent })
-$menu.Items.Add("Reiniciar Agente").Add_Click({ Stop-Agent; Start-Agent })
-$menu.Items.Add("-") | Out-Null
-$menu.Items.Add("Configuracoes...").Add_Click({ Show-ConfigDialog })
-$menu.Items.Add("-") | Out-Null
-$menu.Items.Add("Sair").Add_Click({
+
+$miStart = New-Object System.Windows.Forms.ToolStripMenuItem("Iniciar Agente")
+$miStart.Add_Click({ Start-Agent })
+[void]$menu.Items.Add($miStart)
+
+$miStop = New-Object System.Windows.Forms.ToolStripMenuItem("Parar Agente")
+$miStop.Add_Click({ Stop-Agent })
+[void]$menu.Items.Add($miStop)
+
+$miRestart = New-Object System.Windows.Forms.ToolStripMenuItem("Reiniciar Agente")
+$miRestart.Add_Click({ Stop-Agent; Start-Agent })
+[void]$menu.Items.Add($miRestart)
+
+[void]$menu.Items.Add("-")
+
+$miCfg = New-Object System.Windows.Forms.ToolStripMenuItem("Configuracoes...")
+$miCfg.Add_Click({ Show-ConfigDialog })
+[void]$menu.Items.Add($miCfg)
+
+[void]$menu.Items.Add("-")
+
+$miExit = New-Object System.Windows.Forms.ToolStripMenuItem("Sair")
+$miExit.Add_Click({
     Stop-Agent
     $tray.Visible = $false
     [System.Windows.Forms.Application]::Exit()
 })
+[void]$menu.Items.Add($miExit)
 
 $tray.ContextMenuStrip = $menu
 Start-Agent
