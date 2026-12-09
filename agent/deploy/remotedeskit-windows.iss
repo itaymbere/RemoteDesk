@@ -1,7 +1,7 @@
 ; Script Inno Setup para RemoteDeskIT Agent (Windows 10/11)
 
 #define MyAppName "RemoteDeskIT Agent"
-#define MyAppVersion "0.0.1"
+#define MyAppVersion "0.0.1-beta"
 #define MyAppPublisher "RemoteDeskIT"
 #define MyAppExeName "ag-remotedesk-agent.exe"
 
