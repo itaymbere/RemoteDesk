@@ -18,12 +18,7 @@ function Start-Agent {
         [System.Windows.Forms.MessageBox]::Show("Executavel nao encontrado: $ExePath", "RemoteDeskIT")
         return
     }
-    $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = $ExePath
-    $psi.WorkingDirectory = Split-Path -Parent $ExePath
-    $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-    $psi.CreateNoWindow = $true
-    $script:AgentProc = [System.Diagnostics.Process]::Start($psi)
+    $script:AgentProc = Start-Process -FilePath $ExePath -WorkingDirectory (Split-Path -Parent $ExePath) -WindowStyle Hidden -PassThru
 }
 
 function Stop-Agent {
